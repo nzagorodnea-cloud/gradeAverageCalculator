@@ -7,6 +7,7 @@ Views для системы расчёта и прогнозирования с�
     StudentDetailView  — страница ученика: таблица, редактирование, прогноз
     GradeUpdateView    — AJAX-сохранение одной оценки (POST → JSON)
 """
+
 from __future__ import annotations
 
 from typing import Any
@@ -27,16 +28,17 @@ from .services import (
     round_grade,
 )
 
-
 # ---------------------------------------------------------------------------
 # Список учеников
 # ---------------------------------------------------------------------------
+
 
 class StudentListView(View):
     """
     GET  /    — список всех учеников с их текущим средним баллом.
     POST /    — создать нового ученика (имя из поля «name»).
     """
+
     template_name: str = "core/student_list.html"
 
     def get(self, request: HttpRequest) -> HttpResponse:
@@ -62,6 +64,7 @@ class StudentListView(View):
 # Удаление ученика
 # ---------------------------------------------------------------------------
 
+
 class StudentDeleteView(View):
     """POST /students/<pk>/delete/ — удалить ученика."""
 
@@ -75,16 +78,16 @@ class StudentDeleteView(View):
 # Страница ученика
 # ---------------------------------------------------------------------------
 
+
 class StudentDetailView(View):
     """
     GET  /students/<pk>/  — таблица оценок, форма прогноза.
     POST /students/<pk>/  — обработка форм (action=save_grades | forecast).
     """
+
     template_name: str = "core/student_detail.html"
 
-    def _compute_max_avg(
-        self, rows: list[SubjectRow], current_term: int
-    ) -> float:
+    def _compute_max_avg(self, rows: list[SubjectRow], current_term: int) -> float:
         """
         Максимально достижимый средний: все четверти >= current_term → 5.
 
@@ -190,14 +193,14 @@ class StudentDetailView(View):
                     request.POST.get(f"predicted_{subj.id}_{term}") == "1"
                 )
                 Grade.objects.update_or_create(
-                    student=student, subject=subj, term=term,
+                    student=student,
+                    subject=subj,
+                    term=term,
                     defaults={"value": value, "is_predicted": is_predicted},
                 )
         return redirect("student_detail", pk=student.pk)
 
-    def _handle_forecast(
-        self, request: HttpRequest, student: Student
-    ) -> HttpResponse:
+    def _handle_forecast(self, request: HttpRequest, student: Student) -> HttpResponse:
         """Рассчитать прогноз и вернуть страницу с результатом."""
         raw: str = request.POST.get("desired_avg", "").strip()
         try:
@@ -214,6 +217,7 @@ class StudentDetailView(View):
 # ---------------------------------------------------------------------------
 # AJAX — сохранение одной оценки
 # ---------------------------------------------------------------------------
+
 
 class GradeUpdateView(View):
     """
@@ -236,9 +240,7 @@ class GradeUpdateView(View):
         try:
             subject_id: int = int(request.POST["subject_id"])
             term: int = int(request.POST["term"])
-            value: float = float(
-                request.POST["value"].replace(",", ".")
-            )
+            value: float = float(request.POST["value"].replace(",", "."))
         except (KeyError, ValueError, TypeError):
             return JsonResponse({"error": "Некорректные данные"}, status=400)
 
@@ -248,9 +250,7 @@ class GradeUpdateView(View):
             return JsonResponse({"error": "Оценка должна быть 2.0–5.0"}, status=400)
 
         subject: Subject = get_object_or_404(Subject, pk=subject_id)
-        is_predicted: bool = (
-            request.POST.get("is_predicted", "false").lower() == "true"
-        )
+        is_predicted: bool = request.POST.get("is_predicted", "false").lower() == "true"
 
         with transaction.atomic():
             grade, _ = Grade.objects.update_or_create(
@@ -267,9 +267,7 @@ class GradeUpdateView(View):
         overall_avg: float = compute_overall_avg(finals)
 
         # Итог конкретного предмета
-        subj_row = next(
-            (r for r in rows if r.subject.id == subject_id), None
-        )
+        subj_row = next((r for r in rows if r.subject.id == subject_id), None)
         subject_final: int = (
             subj_row.final_grade
             if (subj_row and subj_row.final_grade is not None)
@@ -280,11 +278,13 @@ class GradeUpdateView(View):
         view = StudentDetailView()
         max_avg: float = view._compute_max_avg(rows, current_term)
 
-        return JsonResponse({
-            "success": True,
-            "value": grade.value,
-            "is_predicted": grade.is_predicted,
-            "subject_final": subject_final,
-            "overall_avg": overall_avg,
-            "max_avg": max_avg,
-        })
+        return JsonResponse(
+            {
+                "success": True,
+                "value": grade.value,
+                "is_predicted": grade.is_predicted,
+                "subject_final": subject_final,
+                "overall_avg": overall_avg,
+                "max_avg": max_avg,
+            }
+        )

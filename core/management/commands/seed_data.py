@@ -11,11 +11,11 @@ Management-команда для загрузки начальных данны�
 """
 
 from typing import Optional
+
 from django.core.management.base import BaseCommand
 from django.db import transaction
 
-from core.models import Student, Subject, Grade
-
+from core.models import Grade, Student, Subject
 
 # ---------------------------------------------------------------------------
 # Начальные данные
@@ -23,62 +23,62 @@ from core.models import Student, Subject, Grade
 
 # Предметы: (название, среднее кол-во оценок за четверть)
 SUBJECTS_DATA: list[tuple[str, int]] = [
-    ('Биология', 10),
-    ('География', 12),
-    ('Иностранный язык', 14),
-    ('Информатика', 8),
-    ('История', 10),
-    ('Литература', 17),
-    ('Математика', 18),
-    ('Обществознание', 7),
-    ('Обзр', 7),
-    ('Практикум по геометрии', 5),
-    ('Русский язык', 18),
-    ('Русский и литература', 7),
-    ('Труд', 4),
-    ('Физика', 15),
-    ('Физическая культура', 30),
-    ('Химия', 9),
+    ("Биология", 10),
+    ("География", 12),
+    ("Иностранный язык", 14),
+    ("Информатика", 8),
+    ("История", 10),
+    ("Литература", 17),
+    ("Математика", 18),
+    ("Обществознание", 7),
+    ("Обзр", 7),
+    ("Практикум по геометрии", 5),
+    ("Русский язык", 18),
+    ("Русский и литература", 7),
+    ("Труд", 4),
+    ("Физика", 15),
+    ("Физическая культура", 30),
+    ("Химия", 9),
 ]
 
 # Оценки за 1 и 2 четверти: {название предмета: [оценка_1, оценка_2]}
 GRADES_1_2: dict[str, list[Optional[float]]] = {
-    'Биология':               [4.0, 4.0],
-    'География':              [5.0, 5.0],
-    'Иностранный язык':       [3.0, 4.0],
-    'Информатика':            [3.0, 4.0],
-    'История':                [3.0, 4.0],
-    'Литература':             [4.0, 3.0],
-    'Математика':             [3.0, 3.0],
-    'Обществознание':         [3.0, 4.0],
-    'Обзр':                   [5.0, 5.0],
-    'Практикум по геометрии': [4.0, 3.0],
-    'Русский язык':           [3.0, 3.0],
-    'Русский и литература':   [3.0, 3.0],
-    'Труд':                   [4.0, 5.0],
-    'Физика':                 [4.0, 4.0],
-    'Физическая культура':    [5.0, 5.0],
-    'Химия':                  [4.0, 4.0],
+    "Биология": [4.0, 4.0],
+    "География": [5.0, 5.0],
+    "Иностранный язык": [3.0, 4.0],
+    "Информатика": [3.0, 4.0],
+    "История": [3.0, 4.0],
+    "Литература": [4.0, 3.0],
+    "Математика": [3.0, 3.0],
+    "Обществознание": [3.0, 4.0],
+    "Обзр": [5.0, 5.0],
+    "Практикум по геометрии": [4.0, 3.0],
+    "Русский язык": [3.0, 3.0],
+    "Русский и литература": [3.0, 3.0],
+    "Труд": [4.0, 5.0],
+    "Физика": [4.0, 4.0],
+    "Физическая культура": [5.0, 5.0],
+    "Химия": [4.0, 4.0],
 }
 
 # Оценки за 3 четверть: {название предмета: оценка_3}
 GRADES_3: dict[str, Optional[float]] = {
-    'Биология':               3.78,
-    'География':              4.59,
-    'Иностранный язык':       4.17,
-    'Информатика':            3.60,
-    'История':                4.00,
-    'Литература':             4.00,
-    'Математика':             3.37,
-    'Обществознание':         3.43,
-    'Обзр':                   5.00,
-    'Практикум по геометрии': 4.05,
-    'Русский язык':           3.43,
-    'Русский и литература':   4.78,
-    'Труд':                   5.00,
-    'Физика':                 4.32,
-    'Физическая культура':    5.00,
-    'Химия':                  3.46,
+    "Биология": 3.78,
+    "География": 4.59,
+    "Иностранный язык": 4.17,
+    "Информатика": 3.60,
+    "История": 4.00,
+    "Литература": 4.00,
+    "Математика": 3.37,
+    "Обществознание": 3.43,
+    "Обзр": 5.00,
+    "Практикум по геометрии": 4.05,
+    "Русский язык": 3.43,
+    "Русский и литература": 4.78,
+    "Труд": 5.00,
+    "Физика": 4.32,
+    "Физическая культура": 5.00,
+    "Химия": 3.46,
 }
 
 
@@ -115,7 +115,7 @@ class Command(BaseCommand):
     Идемпотентна — безопасно запускать повторно.
     """
 
-    help = 'Загружает начальные данные: предметы, ученика и оценки за 1–3 четверти'
+    help = "Загружает начальные данные: предметы, ученика и оценки за 1–3 четверти"
 
     def handle(self, *args: object, **options: object) -> None:
         """Точка входа команды."""
@@ -124,9 +124,7 @@ class Command(BaseCommand):
             student = self._seed_student()
             self._seed_grades(student)
 
-        self.stdout.write(self.style.SUCCESS(
-            '✅ Начальные данные успешно загружены!'
-        ))
+        self.stdout.write(self.style.SUCCESS("✅ Начальные данные успешно загружены!"))
 
     def _seed_subjects(self) -> None:
         """Создаёт предметы, если они ещё не существуют."""
@@ -134,20 +132,22 @@ class Command(BaseCommand):
         for name, max_grades in SUBJECTS_DATA:
             _, created = Subject.objects.get_or_create(
                 name=name,
-                defaults={'max_grades_per_term': max_grades},
+                defaults={"max_grades_per_term": max_grades},
             )
             if created:
                 created_count += 1
 
-        self.stdout.write(f'  Предметов создано: {created_count} / {len(SUBJECTS_DATA)}')
+        self.stdout.write(
+            f"  Предметов создано: {created_count} / {len(SUBJECTS_DATA)}"
+        )
 
     def _seed_student(self) -> Student:
         """Создаёт дефолтного ученика, если он не существует."""
-        student, created = Student.objects.get_or_create(name='Default Student')
+        student, created = Student.objects.get_or_create(name="Default Student")
         if created:
-            self.stdout.write('  Создан Default Student')
+            self.stdout.write("  Создан Default Student")
         else:
-            self.stdout.write('  Default Student уже существует')
+            self.stdout.write("  Default Student уже существует")
         return student
 
     def _seed_grades(self, student: Student) -> None:
@@ -160,9 +160,7 @@ class Command(BaseCommand):
             - null-оценки обрабатываются через resolve_null_grade
             - 4 четверть: прогноз = лучшая из 1–3 четвертей (is_predicted=True)
         """
-        subjects: dict[str, Subject] = {
-            s.name: s for s in Subject.objects.all()
-        }
+        subjects: dict[str, Subject] = {s.name: s for s in Subject.objects.all()}
         grade_count = 0
 
         for subject_name, subject in subjects.items():
@@ -198,11 +196,11 @@ class Command(BaseCommand):
                     subject=subject,
                     term=term,
                     defaults={
-                        'value': value,
-                        'is_predicted': is_predicted,
+                        "value": value,
+                        "is_predicted": is_predicted,
                     },
                 )
                 if created:
                     grade_count += 1
 
-        self.stdout.write(f'  Оценок создано: {grade_count}')
+        self.stdout.write(f"  Оценок создано: {grade_count}")

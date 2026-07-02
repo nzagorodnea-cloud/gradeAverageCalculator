@@ -3,6 +3,7 @@
 """
 
 from typing import Any, Optional
+
 from django import template
 
 register = template.Library()
@@ -22,7 +23,7 @@ def get_item(dictionary: dict, key: Any) -> Optional[Any]:
     Returns:
         Значение или None.
     """
-    if hasattr(dictionary, 'get'):
+    if hasattr(dictionary, "get"):
         return dictionary.get(key)
     return None
 

@@ -1,4 +1,5 @@
 """App config for core."""
+
 from django.apps import AppConfig
 
 
