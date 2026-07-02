@@ -23,14 +23,20 @@
   }
   .grade-save-btn {
     width: 24px; height: 24px; border-radius: 4px;
-    border: 1px solid var(--border-color); background: transparent;
-    color: var(--text-muted); cursor: pointer;
+    border: 1px solid rgba(0,255,136,0.35);
+    background: rgba(0,255,136,0.08);
+    color: var(--accent-green); cursor: pointer;
     display: inline-flex; align-items: center; justify-content: center;
     font-size: 0.68rem; transition: all 0.2s ease; flex-shrink: 0;
+    opacity: 0; pointer-events: none; transform: scale(0.85);
+  }
+  .grade-save-btn.is-visible {
+    opacity: 1; pointer-events: auto; transform: scale(1);
   }
   .grade-save-btn:hover {
-    border-color: var(--cyan-400); color: var(--cyan-400);
-    background: rgba(0,229,255,0.08);
+    border-color: var(--accent-green); color: var(--accent-green);
+    background: rgba(0,255,136,0.16);
+    box-shadow: 0 0 12px rgba(0,255,136,0.25);
   }
 
   /* grade colour badges */
@@ -194,9 +200,10 @@
                       <input
                         type="number"
                         class="grade-input"
-                        value="{% if grade %}{{ grade.value|floatformat:2 }}{% endif %}"
+                        value="{% if grade %}{{ grade.value|floatformat:'2u' }}{% endif %}"
                         min="2" max="5" step="0.01"
                         placeholder="—"
+                        data-original-value="{% if grade %}{{ grade.value|floatformat:'2u' }}{% endif %}"
                         data-student-id="{{ student.pk }}"
                         data-subject-id="{{ row.subject.id }}"
                         data-term="{{ t }}"
@@ -456,6 +463,23 @@
     if (maxEl) maxEl.textContent = maxAvg.toFixed(2);
   }
 
+  function normalizeGradeValue(value) {
+    return (value || '').trim().replace(',', '.');
+  }
+
+  function getSaveButton(input) {
+    return input.closest('td').querySelector('.grade-save-btn');
+  }
+
+  function syncSaveButton(input) {
+    const btn = getSaveButton(input);
+    if (!btn) return;
+
+    const current = normalizeGradeValue(input.value);
+    const original = normalizeGradeValue(input.dataset.originalValue);
+    btn.classList.toggle('is-visible', current !== original);
+  }
+
   // ── Обработчики кнопок сохранения ──────────────────────────────────────
   document.querySelectorAll('.grade-save-btn').forEach(btn => {
     btn.addEventListener('click', async function () {
@@ -463,7 +487,8 @@
       const subjectId  = this.dataset.subjectId;
       const term       = this.dataset.term;
       const input      = this.closest('td').querySelector('.grade-input');
-      const value      = parseFloat(input.value);
+      const normalized = normalizeGradeValue(input.value);
+      const value      = parseFloat(normalized);
 
       if (isNaN(value) || value < 2 || value > 5) {
         showToast('Значение должно быть от 2.00 до 5.00', true);
@@ -483,6 +508,10 @@
         if (data.error) {
           showToast('Ошибка: ' + data.error, true);
         } else {
+          const savedValue = Number(data.value).toFixed(2);
+          input.value = savedValue;
+          input.dataset.originalValue = savedValue;
+          this.classList.remove('is-visible');
           updateFinalBadge(parseInt(subjectId), data.subject_final);
           updateStatCards(data.overall_avg, data.max_avg);
           showToast('Сохранено ✓');
@@ -498,11 +527,19 @@
 
   // Enter в поле → нажать кнопку сохранения
   document.querySelectorAll('.grade-input').forEach(input => {
+    input.addEventListener('input', function () {
+      syncSaveButton(this);
+    });
+
+    input.addEventListener('focus', function () {
+      syncSaveButton(this);
+    });
+
     input.addEventListener('keydown', function (e) {
       if (e.key === 'Enter') {
         e.preventDefault();
-        const btn = this.closest('td').querySelector('.grade-save-btn');
-        if (btn) btn.click();
+        const btn = getSaveButton(this);
+        if (btn && btn.classList.contains('is-visible')) btn.click();
       }
     });
   });
