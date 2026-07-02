@@ -1,0 +1,512 @@
+{% extends "core/base.html" %}
+{% load core_extras %}
+
+{% block title %}{{ student.name }} — ГрадусМатрица{% endblock %}
+
+{% block extra_head %}
+<style>
+  .subject-col  { min-width: 165px; position: sticky; left: 0; background: var(--space-800); z-index: 2; }
+  .th-current   { color: var(--cyan-400) !important; background: rgba(0,229,255,0.07) !important; }
+  .td-current   { background: rgba(0,229,255,0.03); }
+
+  .grade-input  {
+    width: 62px; background: rgba(0,229,255,0.05);
+    border: 1px solid var(--border-color); border-radius: 5px;
+    color: var(--text-primary); font-family: var(--font-mono);
+    font-size: 0.82rem; padding: 0.28rem 0.4rem;
+    text-align: center; transition: all 0.2s ease;
+  }
+  .grade-input:focus {
+    outline: none; border-color: var(--cyan-400);
+    background: rgba(0,229,255,0.1); box-shadow: 0 0 0 2px rgba(0,229,255,0.15);
+    color: var(--cyan-400);
+  }
+  .grade-save-btn {
+    width: 24px; height: 24px; border-radius: 4px;
+    border: 1px solid var(--border-color); background: transparent;
+    color: var(--text-muted); cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 0.68rem; transition: all 0.2s ease; flex-shrink: 0;
+  }
+  .grade-save-btn:hover {
+    border-color: var(--cyan-400); color: var(--cyan-400);
+    background: rgba(0,229,255,0.08);
+  }
+
+  /* grade colour badges */
+  .grade-badge {
+    display:inline-flex; align-items:center; justify-content:center;
+    width:34px; height:34px; border-radius:6px;
+    font-family:var(--font-mono); font-size:0.88rem; font-weight:600; border:1px solid;
+  }
+  .g5 { background:rgba(0,255,136,0.10); border-color:rgba(0,255,136,0.35); color:#00ff88; }
+  .g4 { background:rgba(0,229,255,0.09); border-color:rgba(0,229,255,0.30); color:#00e5ff; }
+  .g3 { background:rgba(255,109,0,0.09); border-color:rgba(255,109,0,0.30); color:#ff6d00; }
+  .g2 { background:rgba(255,23,68,0.09); border-color:rgba(255,23,68,0.30); color:#ff1744; }
+
+  .grade-final {
+    display:inline-flex; align-items:center; justify-content:center;
+    width:38px; height:38px; border-radius:7px;
+    font-family:var(--font-display); font-size:0.95rem; font-weight:700; border:2px solid;
+  }
+
+  .pred-label {
+    font-size:0.55rem; color:var(--text-muted); font-family:var(--font-display);
+    letter-spacing:0.07em; margin-top:1px;
+  }
+
+  /* forecast */
+  .rec-item {
+    background:rgba(0,229,255,0.03); border:1px solid var(--border-color);
+    border-radius:8px; padding:0.65rem 1rem;
+    display:flex; align-items:center; gap:0.65rem; flex-wrap:wrap;
+    transition:all 0.2s;
+  }
+  .rec-item:hover { border-color:rgba(0,229,255,0.22); background:rgba(0,229,255,0.06); }
+  .rec-subject  { font-weight:600; font-size:0.88rem; flex:1; min-width:130px; }
+  .rec-grades   { display:flex; gap:3px; flex-wrap:wrap; }
+  .pill { display:inline-flex; align-items:center; justify-content:center;
+    width:26px; height:26px; border-radius:4px; font-family:var(--font-mono);
+    font-size:0.78rem; font-weight:700; }
+  .pill-4 { background:rgba(0,229,255,0.13); color:#00e5ff; border:1px solid rgba(0,229,255,0.3); }
+  .pill-5 { background:rgba(0,255,136,0.13); color:#00ff88; border:1px solid rgba(0,255,136,0.3); }
+
+  .avg-bar { height:3px; background:rgba(255,255,255,0.05); border-radius:2px; overflow:hidden; margin-top:6px; }
+  .avg-fill { height:100%; border-radius:2px;
+    background:linear-gradient(90deg,var(--plasma-400),var(--cyan-400)); transition:width 0.5s; }
+
+  /* desired input */
+  #id_desired { width:100%; padding:0.6rem 1rem; text-align:center;
+    background:rgba(0,229,255,0.05)!important; border:1px solid var(--border-color)!important;
+    border-radius:8px!important; color:var(--text-primary)!important;
+    font-family:var(--font-mono)!important; font-size:1.05rem!important; transition:all 0.25s; }
+  #id_desired:focus { border-color:var(--cyan-400)!important;
+    box-shadow:0 0 0 3px rgba(0,229,255,0.12)!important; outline:none!important; }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- ── BREADCRUMB / HEADER ── -->
+<div class="page-header">
+  <div class="breadcrumb-space">
+    <a href="{% url 'student_list' %}">Главная</a>
+    <span class="sep">›</span> {{ student.name }}
+  </div>
+  <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
+    <h1 class="page-title"><span class="accent">{{ student.name|upper }}</span></h1>
+    <span class="mono-font text-dim" style="font-size:0.68rem; letter-spacing:0.1em;">
+      9 КЛАСС // 2023–2024
+    </span>
+  </div>
+</div>
+
+<!-- ── STAT CARDS ── -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3">
+    <div class="stat-card">
+      <div class="stat-label"><i class="bi bi-calculator me-1"></i>Текущий средний</div>
+      <div class="stat-value {% if overall_avg >= 4.5 %}green{% elif overall_avg < 3.5 %}orange{% endif %}"
+           id="overall-avg">
+        {% if overall_avg %}{{ overall_avg|floatformat:2 }}{% else %}—{% endif %}
+      </div>
+      {% if overall_avg %}
+        <div class="avg-bar">
+          <div class="avg-fill" style="width:{% widthratio overall_avg 5 100 %}%;"></div>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-6 col-lg-3">
+    <div class="stat-card">
+      <div class="stat-label"><i class="bi bi-stars me-1"></i>Максимум возможный</div>
+      <div class="stat-value green" id="max-avg">{{ max_avg|floatformat:2 }}</div>
+      <div class="avg-bar">
+        <div class="avg-fill"
+             style="width:{% widthratio max_avg 5 100 %}%; background:linear-gradient(90deg,#00ff88,#00e5ff);"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-6 col-lg-3">
+    <div class="stat-card">
+      <div class="stat-label"><i class="bi bi-calendar3 me-1"></i>Текущая четверть</div>
+      <div class="stat-value" style="color:var(--plasma-400);">Q{{ current_term }}</div>
+      <div style="font-size:0.73rem; color:var(--text-muted); margin-top:3px;">
+        {% if current_term == 1 %}Сент — Октябрь
+        {% elif current_term == 2 %}Нояб — Декабрь
+        {% elif current_term == 3 %}Янв — Март
+        {% else %}Апрель — Май{% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-6 col-lg-3">
+    <div class="stat-card">
+      <div class="stat-label"><i class="bi bi-book me-1"></i>Предметов</div>
+      <div class="stat-value" style="color:var(--text-secondary);">{{ rows|length }}</div>
+    </div>
+  </div>
+</div>
+
+<!-- ── GRADES TABLE ── -->
+<div class="card-space mb-4">
+  <div class="card-header d-flex align-items-center justify-content-between">
+    <span class="display-font text-cyan" style="font-size:0.72rem; letter-spacing:0.12em;">
+      <i class="bi bi-table me-2"></i>ТАБЛИЦА ОЦЕНОК
+    </span>
+    <span class="mono-font text-dim" style="font-size:0.62rem;">
+      Введите значение → нажмите ✓ или Enter
+    </span>
+  </div>
+
+  <div class="card-body p-0">
+    <div style="overflow-x:auto; border-radius:0 0 12px 12px;">
+      <table class="grade-table" style="min-width:640px;">
+        <thead>
+          <tr>
+            <th class="subject-col" style="padding-left:1.25rem;">ПРЕДМЕТ</th>
+            {% for t in terms %}
+              <th class="text-center {% if t == current_term %}th-current{% endif %}" style="min-width:90px;">
+                {% if t == current_term %}<i class="bi bi-lightning-fill" style="font-size:0.55rem;"></i> {% endif %}
+                Q{{ t }}
+              </th>
+            {% endfor %}
+            <th class="text-center" style="min-width:60px;">ИТОГ</th>
+          </tr>
+        </thead>
+        <tbody id="grades-tbody">
+          {% for row in rows %}
+            <tr data-subject-id="{{ row.subject.id }}">
+
+              <!-- Subject name -->
+              <td class="subject-col" style="padding-left:1.25rem; font-weight:600;">
+                {{ row.subject.name }}
+              </td>
+
+              <!-- Term cells -->
+              {% for t in terms %}
+                {% with grade=row.grades|get_item:t %}
+                  <td class="text-center {% if t == current_term %}td-current{% endif %}"
+                      style="padding:0.4rem 0.5rem;">
+                    <div style="display:flex; align-items:center; justify-content:center; gap:3px;">
+                      <input
+                        type="number"
+                        class="grade-input"
+                        value="{% if grade %}{{ grade.value|floatformat:2 }}{% endif %}"
+                        min="2" max="5" step="0.01"
+                        placeholder="—"
+                        data-student-id="{{ student.pk }}"
+                        data-subject-id="{{ row.subject.id }}"
+                        data-term="{{ t }}"
+                        data-predicted="{% if grade and grade.is_predicted %}true{% else %}false{% endif %}"
+                      />
+                      <button class="grade-save-btn"
+                              data-student-id="{{ student.pk }}"
+                              data-subject-id="{{ row.subject.id }}"
+                              data-term="{{ t }}"
+                              title="Сохранить">
+                        <i class="bi bi-check2"></i>
+                      </button>
+                    </div>
+                    {% if grade and grade.is_predicted %}
+                      <div class="pred-label">ПРОГНОЗ</div>
+                    {% endif %}
+                  </td>
+                {% endwith %}
+              {% endfor %}
+
+              <!-- Final grade -->
+              <td class="text-center">
+                <span class="grade-final g{{ row.final_grade }}"
+                      data-subject-final="{{ row.subject.id }}">
+                  {% if row.final_grade %}{{ row.final_grade }}{% else %}—{% endif %}
+                </span>
+              </td>
+
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ── FORECAST PANEL ── -->
+<div class="forecast-panel mb-4">
+  <div class="panel-header d-flex align-items-center gap-3">
+    <div style="
+      width:36px; height:36px; background:rgba(0,229,255,0.09);
+      border:1px solid rgba(0,229,255,0.25); border-radius:8px;
+      display:flex; align-items:center; justify-content:center;
+      color:var(--cyan-400); font-size:1rem; flex-shrink:0;
+    "><i class="bi bi-cpu"></i></div>
+    <div>
+      <div class="display-font text-cyan" style="font-size:0.72rem; letter-spacing:0.12em;">
+        СИСТЕМА ПРОГНОЗИРОВАНИЯ
+      </div>
+      <div class="text-dim" style="font-size:0.77rem;">
+        Алгоритм минимальных рекомендаций для текущей четверти Q{{ current_term }}
+      </div>
+    </div>
+  </div>
+
+  <div style="padding:1.5rem;">
+    <!-- Forecast form -->
+    <form method="post" action="{% url 'student_detail' student.pk %}">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="forecast">
+      <div class="row align-items-end g-3">
+        <div class="col-12 col-md-4">
+          <label class="form-label-space" for="id_desired">
+            <i class="bi bi-bullseye me-1"></i>ЦЕЛЕВОЙ СРЕДНИЙ БАЛЛ
+          </label>
+          <input
+            type="number" id="id_desired" name="desired_avg"
+            min="2.00" max="5.00" step="0.01"
+            value="{{ desired_avg }}"
+            placeholder="Например: 4.50"
+          />
+        </div>
+        <div class="col-12 col-md-4">
+          <button type="submit" class="btn-plasma w-100">
+            <i class="bi bi-cpu me-2"></i>РАССЧИТАТЬ ПРОГНОЗ
+          </button>
+        </div>
+        <div class="col-12 col-md-4">
+          <div style="
+            background:rgba(0,229,255,0.04); border:1px solid var(--border-color);
+            border-radius:8px; padding:0.55rem 0.9rem;
+          ">
+            <div class="text-dim display-font" style="font-size:0.56rem; letter-spacing:0.1em;">
+              ДИАПАЗОН
+            </div>
+            <span class="mono-font" style="font-size:0.95rem;">
+              <span style="color:var(--accent-orange);">{{ overall_avg|floatformat:2 }}</span>
+              <span class="text-dim"> → </span>
+              <span style="color:var(--accent-green);">{{ max_avg|floatformat:2 }}</span>
+            </span>
+          </div>
+        </div>
+      </div>
+    </form>
+
+    <!-- ── FORECAST RESULTS ── -->
+    {% if forecast %}
+      <div class="divider-space"></div>
+
+      {% if not forecast.is_achievable %}
+        <!-- НЕДОСТИЖИМО -->
+        <div class="alert-space">
+          <div class="d-flex align-items-start gap-3">
+            <i class="bi bi-exclamation-triangle-fill" style="font-size:1.2rem; flex-shrink:0;"></i>
+            <div>
+              <div class="display-font" style="font-size:0.78rem; letter-spacing:0.1em; margin-bottom:0.25rem;">
+                ЦЕЛЬ НЕДОСТИЖИМА
+              </div>
+              Желаемый балл <strong>{{ forecast.desired|floatformat:2 }}</strong>
+              превышает максимально возможный —
+              <strong style="color:var(--accent-orange);">{{ forecast.max_possible_avg|floatformat:2 }}</strong>.
+            </div>
+          </div>
+        </div>
+
+      {% else %}
+        <!-- Сводка результатов -->
+        <div class="row g-3 mb-4">
+          <div class="col-6 col-md-3">
+            <div class="stat-card">
+              <div class="stat-label">Целевой балл</div>
+              <div class="stat-value" style="color:var(--plasma-400);">{{ forecast.desired|floatformat:2 }}</div>
+            </div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="stat-card">
+              <div class="stat-label">Текущий</div>
+              <div class="stat-value {% if forecast.current_avg >= 4.5 %}green{% endif %}">
+                {{ forecast.current_avg|floatformat:2 }}</div>
+            </div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="stat-card">
+              <div class="stat-label">С рекомендациями</div>
+              <div class="stat-value green">{{ forecast.result_avg|floatformat:2 }}</div>
+            </div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="stat-card">
+              <div class="stat-label">Четверть</div>
+              <div class="stat-value" style="color:var(--plasma-400);">Q{{ forecast.current_term }}</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="display-font text-cyan mb-3" style="font-size:0.68rem; letter-spacing:0.12em;">
+          <i class="bi bi-list-check me-2"></i>РЕКОМЕНДАЦИИ ПО ПРЕДМЕТАМ
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:0.45rem;">
+          {% for pred in forecast.predictions %}
+            {% if pred.recommended %}
+              <div class="rec-item">
+                <div class="rec-subject">{{ pred.subject_name }}</div>
+
+                <div class="text-center" style="min-width:55px;">
+                  <div class="text-dim" style="font-size:0.57rem; font-family:var(--font-display); letter-spacing:0.07em;">СЕЙЧАС</div>
+                  <div class="mono-font" style="font-size:0.82rem; color:var(--text-secondary);">
+                    {% if pred.current_avg %}{{ pred.current_avg|floatformat:2 }}{% else %}—{% endif %}
+                  </div>
+                </div>
+
+                <span class="text-dim" style="font-size:0.8rem;">→</span>
+
+                <div>
+                  <div class="text-dim" style="font-size:0.57rem; font-family:var(--font-display); letter-spacing:0.07em; margin-bottom:2px;">ПОЛУЧИТЬ</div>
+                  <div class="rec-grades">
+                    {% for g in pred.recommended %}
+                      <span class="pill pill-{{ g }}">{{ g }}</span>
+                    {% endfor %}
+                  </div>
+                </div>
+
+                <div class="ms-auto text-center" style="min-width:60px;">
+                  <div class="text-dim" style="font-size:0.57rem; font-family:var(--font-display); letter-spacing:0.07em;">СТАНЕТ</div>
+                  <div class="mono-font" style="font-size:0.82rem; color:var(--cyan-400);">{{ pred.new_term_avg|floatformat:2 }}</div>
+                </div>
+
+                <div class="text-center" style="min-width:46px;">
+                  <div class="text-dim" style="font-size:0.57rem; font-family:var(--font-display); letter-spacing:0.07em;">ИТОГ</div>
+                  <span class="grade-final g{{ pred.new_final }}" style="width:30px;height:30px;font-size:0.82rem;">{{ pred.new_final }}</span>
+                </div>
+              </div>
+            {% endif %}
+          {% empty %}
+            <div class="alert-space success">
+              <i class="bi bi-trophy-fill me-2"></i>
+              Текущий средний {{ forecast.current_avg|floatformat:2 }} уже достигает цели {{ forecast.desired|floatformat:2 }}!
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endif %}
+  </div>
+</div>
+
+{% endblock %}
+
+
+{% block extra_js %}
+<script>
+/**
+ * AJAX-редактирование оценок.
+ * Клик на кнопку ✓ (или Enter в поле) → POST → обновление итогов без перезагрузки.
+ */
+(function () {
+  'use strict';
+
+  /** Получаем CSRF-токен из cookie. */
+  function getCsrf() {
+    const match = document.cookie.match(/csrftoken=([^;]+)/);
+    return match ? match[1] : (document.querySelector('[name=csrfmiddlewaretoken]') || {}).value || '';
+  }
+
+  /**
+   * Отправляет одну оценку на сервер.
+   * @param {number} studentId
+   * @param {number} subjectId
+   * @param {number} term
+   * @param {number} value
+   * @param {boolean} isPredicted
+   * @returns {Promise<Object>}
+   */
+  async function saveGrade(studentId, subjectId, term, value, isPredicted) {
+    const body = new FormData();
+    body.append('csrfmiddlewaretoken', getCsrf());
+    body.append('subject_id', subjectId);
+    body.append('term', term);
+    body.append('value', value);
+    body.append('is_predicted', isPredicted ? 'true' : 'false');
+    const resp = await fetch(`/students/${studentId}/grade/`, { method: 'POST', body });
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    return resp.json();
+  }
+
+  /**
+   * Обновляет отображение итоговой оценки по предмету.
+   * @param {number} subjectId
+   * @param {number} final
+   */
+  function updateFinalBadge(subjectId, final) {
+    const el = document.querySelector(`[data-subject-final="${subjectId}"]`);
+    if (!el) return;
+    el.className = `grade-final g${final}`;
+    el.textContent = final || '—';
+  }
+
+  /**
+   * Обновляет блоки «Текущий средний» и «Максимум» в шапке.
+   * @param {number} avg
+   * @param {number} maxAvg
+   */
+  function updateStatCards(avg, maxAvg) {
+    const avgEl  = document.getElementById('overall-avg');
+    const maxEl  = document.getElementById('max-avg');
+    if (avgEl) avgEl.textContent = avg.toFixed(2);
+    if (maxEl) maxEl.textContent = maxAvg.toFixed(2);
+  }
+
+  // ── Обработчики кнопок сохранения ──────────────────────────────────────
+  document.querySelectorAll('.grade-save-btn').forEach(btn => {
+    btn.addEventListener('click', async function () {
+      const studentId  = this.dataset.studentId;
+      const subjectId  = this.dataset.subjectId;
+      const term       = this.dataset.term;
+      const input      = this.closest('td').querySelector('.grade-input');
+      const value      = parseFloat(input.value);
+
+      if (isNaN(value) || value < 2 || value > 5) {
+        showToast('Значение должно быть от 2.00 до 5.00', true);
+        return;
+      }
+
+      // Визуальная индикация сохранения
+      const origHtml = this.innerHTML;
+      this.innerHTML = '<div class="spinner-cyber" style="width:11px;height:11px;"></div>';
+      this.disabled = true;
+
+      try {
+        const data = await saveGrade(
+          studentId, subjectId, term, value,
+          input.dataset.predicted === 'true'
+        );
+        if (data.error) {
+          showToast('Ошибка: ' + data.error, true);
+        } else {
+          updateFinalBadge(parseInt(subjectId), data.subject_final);
+          updateStatCards(data.overall_avg, data.max_avg);
+          showToast('Сохранено ✓');
+        }
+      } catch (e) {
+        showToast('Ошибка сети', true);
+      } finally {
+        this.innerHTML = origHtml;
+        this.disabled = false;
+      }
+    });
+  });
+
+  // Enter в поле → нажать кнопку сохранения
+  document.querySelectorAll('.grade-input').forEach(input => {
+    input.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        const btn = this.closest('td').querySelector('.grade-save-btn');
+        if (btn) btn.click();
+      }
+    });
+  });
+
+})();
+</script>
+{% endblock %}
