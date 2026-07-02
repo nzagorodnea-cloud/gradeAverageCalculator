@@ -2,6 +2,7 @@
 Django settings for the Grade Calculator project.
 Электро-космическая тема / Electric Space theme.
 """
+
 import os
 from pathlib import Path
 
@@ -85,7 +86,11 @@ DATABASES = {
 # Password validation
 # ---------------------------------------------------------------------------
 AUTH_PASSWORD_VALIDATORS = [
-    {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
+    {
+        "NAME": (
+            "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"
+        )
+    },
     {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
     {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
     {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
@@ -104,6 +109,8 @@ USE_TZ: bool = True
 # ---------------------------------------------------------------------------
 STATIC_URL: str = "/static/"
 STATIC_ROOT: str = str(BASE_DIR / "staticfiles")
-STATICFILES_DIRS: list[Path] = [BASE_DIR / "static"]
+
+_static_dir: Path = BASE_DIR / "static"
+STATICFILES_DIRS: list[Path] = [_static_dir] if _static_dir.exists() else []
 
 DEFAULT_AUTO_FIELD: str = "django.db.models.BigAutoField"
