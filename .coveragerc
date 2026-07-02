@@ -1,0 +1,15 @@
+[run]
+branch = True
+source =
+    config
+    core
+omit =
+    */migrations/*
+    manage.py
+
+[report]
+show_missing = True
+skip_covered = True
+
+[xml]
+output = coverage.xml
