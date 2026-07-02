@@ -3,6 +3,7 @@
 """
 
 from django import forms
+
 from .models import Student
 
 
@@ -11,15 +12,17 @@ class StudentForm(forms.ModelForm):
 
     class Meta:
         model = Student
-        fields = ['name']
+        fields = ["name"]
         widgets = {
-            'name': forms.TextInput(attrs={
-                'class': 'form-control',
-                'placeholder': 'Введите имя ученика',
-            })
+            "name": forms.TextInput(
+                attrs={
+                    "class": "form-control",
+                    "placeholder": "Введите имя ученика",
+                }
+            )
         }
         labels = {
-            'name': 'Имя ученика',
+            "name": "Имя ученика",
         }
 
 
@@ -29,15 +32,17 @@ class GradeForm(forms.Form):
     value = forms.FloatField(
         min_value=2.0,
         max_value=5.0,
-        widget=forms.NumberInput(attrs={
-            'class': 'form-control form-control-sm grade-input',
-            'step': '0.01',
-            'min': '2',
-            'max': '5',
-        }),
-        label='Оценка',
+        widget=forms.NumberInput(
+            attrs={
+                "class": "form-control form-control-sm grade-input",
+                "step": "0.01",
+                "min": "2",
+                "max": "5",
+            }
+        ),
+        label="Оценка",
     )
-    is_predicted = forms.BooleanField(required=False, label='Прогноз')
+    is_predicted = forms.BooleanField(required=False, label="Прогноз")
 
 
 class ForecastForm(forms.Form):
@@ -47,12 +52,14 @@ class ForecastForm(forms.Form):
         min_value=2.0,
         max_value=5.0,
         decimal_places=2,
-        widget=forms.NumberInput(attrs={
-            'class': 'form-control',
-            'step': '0.01',
-            'min': '2.00',
-            'max': '5.00',
-            'placeholder': 'Например: 4.50',
-        }),
-        label='Желаемый средний балл',
+        widget=forms.NumberInput(
+            attrs={
+                "class": "form-control",
+                "step": "0.01",
+                "min": "2.00",
+                "max": "5.00",
+                "placeholder": "Например: 4.50",
+            }
+        ),
+        label="Желаемый средний балл",
     )

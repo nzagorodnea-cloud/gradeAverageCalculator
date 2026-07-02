@@ -1,6 +1,8 @@
 """Django Admin registration for core models."""
+
 from django.contrib import admin
-from .models import Student, Subject, Grade
+
+from .models import Grade, Student, Subject
 
 
 @admin.register(Student)

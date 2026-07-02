@@ -11,6 +11,7 @@
     build_subject_rows()    — таблица предметов для ученика
     build_forecast()        — полный алгоритм прогнозирования
 """
+
 from __future__ import annotations
 
 import datetime
@@ -20,10 +21,10 @@ from typing import Optional
 
 from .models import Grade, Student, Subject
 
-
 # ---------------------------------------------------------------------------
 # Вспомогательные типы данных
 # ---------------------------------------------------------------------------
+
 
 @dataclass
 class SubjectRow:
@@ -36,6 +37,7 @@ class SubjectRow:
         annual_avg:   среднее арифметическое за все имеющиеся четверти
         final_grade:  итоговая оценка (round_grade от annual_avg), или None
     """
+
     subject: Subject
     grades: dict[int, Optional[Grade]]
     annual_avg: Optional[float]
@@ -54,6 +56,7 @@ class PredictionResult:
         new_term_avg:  новая средняя за четверть после добавления рекомендаций
         new_final:     новая итоговая оценка предмета после рекомендаций
     """
+
     subject_name: str
     current_avg: float
     recommended: list[int]
@@ -75,6 +78,7 @@ class ForecastOutput:
         predictions:       список PredictionResult по каждому предмету
         result_avg:        итоговый средний после применения всех рекомендаций
     """
+
     desired: float
     current_avg: float
     max_possible_avg: float
@@ -87,6 +91,7 @@ class ForecastOutput:
 # ---------------------------------------------------------------------------
 # Утилиты
 # ---------------------------------------------------------------------------
+
 
 def get_current_term() -> int:
     """
@@ -191,6 +196,7 @@ def _recalc_term_avg(base_value: float, added: list[int]) -> float:
 # Построение таблицы предметов
 # ---------------------------------------------------------------------------
 
+
 def build_subject_rows(student: Student) -> list[SubjectRow]:
     """
     Сформировать список строк таблицы оценок для страницы ученика.
@@ -228,18 +234,21 @@ def build_subject_rows(student: Student) -> list[SubjectRow]:
         )
         final: Optional[int] = round_grade(avg) if avg is not None else None
 
-        rows.append(SubjectRow(
-            subject=subj,
-            grades=grades_by_term,
-            annual_avg=avg,
-            final_grade=final,
-        ))
+        rows.append(
+            SubjectRow(
+                subject=subj,
+                grades=grades_by_term,
+                annual_avg=avg,
+                final_grade=final,
+            )
+        )
     return rows
 
 
 # ---------------------------------------------------------------------------
 # Алгоритм прогнозирования
 # ---------------------------------------------------------------------------
+
 
 def _grades_to_reach_final(
     fixed_terms: list[float],
@@ -340,10 +349,10 @@ def build_forecast(student: Student, desired_avg: float) -> ForecastOutput:
 
     # ── Подготовка данных ─────────────────────────────────────────────────
     # Для каждого предмета вычисляем filled, base_final, fixed_terms, current_q_value
-    subject_filled:      list[dict[int, float]] = []
-    subject_base_final:  list[int] = []
+    subject_filled: list[dict[int, float]] = []
+    subject_base_final: list[int] = []
     subject_fixed_terms: list[list[float]] = []
-    subject_cur_q:       list[float] = []
+    subject_cur_q: list[float] = []
 
     for subj in subjects:
         known: dict[int, float] = {
@@ -375,8 +384,7 @@ def build_forecast(student: Student, desired_avg: float) -> ForecastOutput:
     max_finals: list[int] = []
     for i, subj in enumerate(subjects):
         max_filled: dict[int, float] = {
-            t: (5.0 if t >= current_term else subject_filled[i][t])
-            for t in range(1, 5)
+            t: (5.0 if t >= current_term else subject_filled[i][t]) for t in range(1, 5)
         }
         max_avg: float = sum(max_filled.values()) / 4
         max_finals.append(round_grade(max_avg))
@@ -396,7 +404,9 @@ def build_forecast(student: Student, desired_avg: float) -> ForecastOutput:
     n: int = len(subjects)
     achieved_finals: list[int] = list(subject_base_final)
     added_grades_per_subj: list[list[int]] = [[] for _ in range(n)]
-    running_cur_q: list[float] = list(subject_cur_q)  # обновляется при добавлении оценок
+    running_cur_q: list[float] = list(
+        subject_cur_q
+    )  # обновляется при добавлении оценок
 
     desired_sum: float = desired_avg * n
     current_sum: float = float(sum(achieved_finals))
@@ -456,13 +466,15 @@ def build_forecast(student: Student, desired_avg: float) -> ForecastOutput:
         new_avg_all: float = sum(new_filled.values()) / 4
         new_final: int = round_grade(new_avg_all)
 
-        predictions.append(PredictionResult(
-            subject_name=subj.name,
-            current_avg=subject_cur_q[i],
-            recommended=recs,
-            new_term_avg=round(new_q_avg, 2),
-            new_final=new_final,
-        ))
+        predictions.append(
+            PredictionResult(
+                subject_name=subj.name,
+                current_avg=subject_cur_q[i],
+                recommended=recs,
+                new_term_avg=round(new_q_avg, 2),
+                new_final=new_final,
+            )
+        )
 
     return ForecastOutput(
         desired=desired_avg,
